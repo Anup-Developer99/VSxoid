@@ -5,7 +5,9 @@ void main() {
   testWidgets('VSxoid opens its initial workspace', (tester) async {
     await tester.pumpWidget(const VSxoidApp());
 
-    expect(find.text('VSxoid'), findsOneWidget);
+    // The product name is intentionally shown in both the activity rail
+    // and the workspace header on compact layouts.
+    expect(find.text('VSxoid'), findsWidgets);
     expect(find.text('Your workspace starts here.'), findsOneWidget);
     expect(find.text('GET STARTED'), findsOneWidget);
   });
