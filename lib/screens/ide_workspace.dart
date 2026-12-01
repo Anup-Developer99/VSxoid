@@ -574,7 +574,7 @@ class _IdeWorkspaceState extends State<IdeWorkspace> {
             alignment: Alignment.centerLeft,
             color: AppTheme.background,
             child: Text(
-              '${tab.file.uri.pathSegments.skip(tab.file.uri.pathSegments.length > 2 ? tab.file.uri.pathSegments.length - 2 : 0).join(' / ')}',
+              tab.file.uri.pathSegments.skip(tab.file.uri.pathSegments.length > 2 ? tab.file.uri.pathSegments.length - 2 : 0).join(' / '),
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 10, color: AppTheme.muted),
             ),
@@ -700,7 +700,6 @@ class _TreeNodeState extends State<_TreeNode> {
   Widget build(BuildContext context) {
     final directory = widget.entity is Directory;
     final name = widget.entity.uri.pathSegments.where((e) => e.isNotEmpty).last;
-    final selected = false;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -717,7 +716,6 @@ class _TreeNodeState extends State<_TreeNode> {
           },
           child: Container(
             height: 31,
-            color: selected ? AppTheme.selection : Colors.transparent,
             padding: EdgeInsets.only(left: 10 + widget.depth * 14, right: 8),
             child: Row(
               children: [
