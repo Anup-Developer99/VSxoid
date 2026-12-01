@@ -64,7 +64,7 @@ class _RailButton extends StatelessWidget {
           height: 54,
           decoration: BoxDecoration(
             color: isSelected
-                ? AppTheme.accent.withOpacity(0.10)
+                ? AppTheme.accent.withValues(alpha: 0.10)
                 : Colors.transparent,
             border: Border(
               left: BorderSide(
