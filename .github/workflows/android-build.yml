@@ -31,7 +31,10 @@ jobs:
           cache: true
 
       - name: Generate Android platform scaffold
-        run: flutter create --platforms=android --org com.anup --project-name vsxoid .
+        run: |
+          cp pubspec.yaml /tmp/vsxoid-pubspec.yaml
+          flutter create --platforms=android --org com.anup --project-name vsxoid .
+          cp /tmp/vsxoid-pubspec.yaml pubspec.yaml
 
       - name: Install dependencies
         run: flutter pub get

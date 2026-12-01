@@ -7,7 +7,7 @@ import 'package:highlight/languages/dart.dart' as dart_lang;
 import 'package:highlight/languages/python.dart' as python_lang;
 import 'package:highlight/languages/javascript.dart' as javascript_lang;
 import 'package:highlight/languages/typescript.dart' as typescript_lang;
-import 'package:highlight/languages/html.dart' as html_lang;
+import 'package:highlight/languages/xml.dart' as html_lang;
 import 'package:highlight/languages/css.dart' as css_lang;
 import 'package:highlight/languages/json.dart' as json_lang;
 import 'package:highlight/languages/java.dart' as java_lang;
