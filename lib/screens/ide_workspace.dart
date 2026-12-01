@@ -1,20 +1,6 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:code_text_field/code_field.dart';
-import 'package:flutter_highlight/themes/monokai-sublime.dart';
-import 'package:highlight/languages/dart.dart' as dart_lang;
-import 'package:highlight/languages/python.dart' as python_lang;
-import 'package:highlight/languages/javascript.dart' as javascript_lang;
-import 'package:highlight/languages/typescript.dart' as typescript_lang;
-import 'package:highlight/languages/xml.dart' as html_lang;
-import 'package:highlight/languages/css.dart' as css_lang;
-import 'package:highlight/languages/json.dart' as json_lang;
-import 'package:highlight/languages/java.dart' as java_lang;
-import 'package:highlight/languages/cpp.dart' as cpp_lang;
-import 'package:highlight/languages/bash.dart' as bash_lang;
-import 'package:highlight/languages/yaml.dart' as yaml_lang;
-import 'package:highlight/languages/markdown.dart' as markdown_lang;
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -32,6 +18,8 @@ class _IdeWorkspaceState extends State<IdeWorkspace> {
   final List<_EditorTab> _tabs = [];
   int _activeTab = -1;
   bool _showExplorer = true;
+  final ScrollController _editorScroll = ScrollController();
+  final ScrollController _gutterScroll = ScrollController();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   _EditorTab? get _currentTab =>
@@ -44,12 +32,22 @@ class _IdeWorkspaceState extends State<IdeWorkspace> {
 
   @override
   void dispose() {
+    _editorScroll.dispose();
+    _gutterScroll.dispose();
     for (final tab in _tabs) {
       tab.dispose();
     }
     super.dispose();
   }
 
+  void _syncGutter() {
+    if (!_gutterScroll.hasClients) return;
+    final offset = _editorScroll.hasClients ? _editorScroll.offset : 0.0;
+    final target = offset.clamp(0.0, _gutterScroll.position.maxScrollExtent).toDouble();
+    if ((_gutterScroll.offset - target).abs() > 0.5) {
+      _gutterScroll.jumpTo(target);
+    }
+  }
 
   Future<void> _openProject() async {
     try {
@@ -577,39 +575,61 @@ class _IdeWorkspaceState extends State<IdeWorkspace> {
             ),
           ),
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 7, right: 10),
-              child: CodeTheme(
-                data: CodeThemeData(styles: monokaiSublimeTheme),
-                child: CodeField(
-                key: ValueKey(tab.file.path),
-                controller: tab.controller,
-                expands: true,
-                minLines: null,
-                maxLines: null,
-                wrap: false,
-                lineNumbers: true,
-                background: AppTheme.background,
-                cursorColor: AppTheme.accent,
-                textStyle: const TextStyle(
-                  fontFamily: 'monospace',
-                  fontSize: 12.5,
-                  height: 1.55,
-                  color: Color(0xFFD7DEE9),
-                ),
-                lineNumberStyle: const LineNumberStyle(
-                  width: 42,
-                  margin: 8,
-                  background: AppTheme.background,
-                  textStyle: TextStyle(
-                    fontFamily: 'monospace',
-                    fontSize: 12,
-                    height: 1.55,
-                    color: Color(0xFF687181),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  width: 43,
+                  color: AppTheme.background,
+                  padding: const EdgeInsets.only(top: 7, right: 8),
+                  child: ListView.builder(
+                    controller: _gutterScroll,
+                    itemExtent: 20.15,
+                    padding: EdgeInsets.zero,
+                    itemCount: tab.controller.text.split('\n').length,
+                    itemBuilder: (context, index) => Text(
+                      '${index + 1}',
+                      textAlign: TextAlign.right,
+                      style: const TextStyle(
+                        fontFamily: 'monospace',
+                        fontSize: 12,
+                        height: 1.55,
+                        color: Color(0xFF687181),
+                      ),
+                    ),
                   ),
                 ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 7, right: 12),
+                    child: TextField(
+                      key: ValueKey(tab.file.path),
+                      controller: tab.controller,
+                      scrollController: _editorScroll,
+                      expands: true,
+                      minLines: null,
+                      maxLines: null,
+                      keyboardType: TextInputType.multiline,
+                      textAlignVertical: TextAlignVertical.top,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      style: const TextStyle(
+                        fontFamily: 'monospace',
+                        fontSize: 12.5,
+                        height: 1.55,
+                        color: Color(0xFFD7DEE9),
+                      ),
+                      cursorColor: AppTheme.accent,
+                      decoration: const InputDecoration(
+                        filled: false,
+                        border: InputBorder.none,
+                        contentPadding: EdgeInsets.zero,
+                        isCollapsed: true,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ],
@@ -650,32 +670,70 @@ class _IdeWorkspaceState extends State<IdeWorkspace> {
 
 class _EditorTab {
   _EditorTab({required this.file, required String text})
-      : controller = _createCodeController(file, text),
+      : controller = _SyntaxController(text: text, extension: file.path.split('.').last.toLowerCase()),
         savedText = text;
 
   final File file;
-  final CodeController controller;
+  final _SyntaxController controller;
   String savedText;
   bool dirty = false;
 
   void dispose() => controller.dispose();
 }
 
-CodeController _createCodeController(File file, String text) {
-  final extension = file.path.split('.').last.toLowerCase();
-  if (extension == 'dart') return CodeController(text: text, language: dart_lang.dart);
-  if (extension == 'py') return CodeController(text: text, language: python_lang.python);
-  if (extension == 'js' || extension == 'jsx') return CodeController(text: text, language: javascript_lang.javascript);
-  if (extension == 'ts' || extension == 'tsx') return CodeController(text: text, language: typescript_lang.typescript);
-  if (extension == 'html' || extension == 'htm') return CodeController(text: text, language: html_lang.xml);
-  if (extension == 'css') return CodeController(text: text, language: css_lang.css);
-  if (extension == 'json') return CodeController(text: text, language: json_lang.json);
-  if (extension == 'java') return CodeController(text: text, language: java_lang.java);
-  if (extension == 'cpp' || extension == 'cc' || extension == 'h' || extension == 'hpp') return CodeController(text: text, language: cpp_lang.cpp);
-  if (extension == 'sh' || extension == 'bash') return CodeController(text: text, language: bash_lang.bash);
-  if (extension == 'yaml' || extension == 'yml') return CodeController(text: text, language: yaml_lang.yaml);
-  if (extension == 'md') return CodeController(text: text, language: markdown_lang.markdown);
-  return CodeController(text: text);
+class _SyntaxController extends TextEditingController {
+  _SyntaxController({required super.text, required this.extension});
+
+  final String extension;
+
+  static const _keywords = <String>{
+    'abstract', 'as', 'async', 'await', 'break', 'case', 'catch', 'class',
+    'const', 'continue', 'default', 'do', 'else', 'enum', 'extends', 'final',
+    'for', 'from', 'function', 'if', 'implements', 'import', 'in', 'interface',
+    'let', 'new', 'null', 'private', 'public', 'return', 'static', 'super',
+    'switch', 'this', 'throw', 'try', 'var', 'void', 'while', 'with', 'yield',
+    'def', 'elif', 'except', 'False', 'True', 'None', 'print', 'self',
+    'int', 'double', 'String', 'bool', 'List', 'Map',
+  };
+
+  @override
+  TextSpan buildTextSpan({
+    required BuildContext context,
+    TextStyle? style,
+    required bool withComposing,
+  }) {
+    final source = text;
+    final pattern = RegExp(
+      r"""("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|//[^\n]*|#[^\n]*|\b[A-Za-z_][A-Za-z0-9_]*\b|\b\d+(?:\.\d+)?\b)""",
+    );
+    final spans = <TextSpan>[];
+    var cursor = 0;
+    for (final match in pattern.allMatches(source)) {
+      if (match.start > cursor) {
+        spans.add(TextSpan(text: source.substring(cursor, match.start)));
+      }
+      final token = match.group(0)!;
+      Color? color;
+      if (token.startsWith('"') || token.startsWith("'")) {
+        color = const Color(0xFFCE9178);
+      } else if (token.startsWith('//') || token.startsWith('#')) {
+        color = const Color(0xFF7F9B83);
+      } else if (RegExp(r'^\d').hasMatch(token)) {
+        color = const Color(0xFFB5CEA8);
+      } else if (_keywords.contains(token)) {
+        color = const Color(0xFFC586C0);
+      }
+      spans.add(TextSpan(
+        text: token,
+        style: color == null ? null : TextStyle(color: color),
+      ));
+      cursor = match.end;
+    }
+    if (cursor < source.length) {
+      spans.add(TextSpan(text: source.substring(cursor)));
+    }
+    return TextSpan(style: style, children: spans);
+  }
 }
 
 class _TreeNode extends StatefulWidget {

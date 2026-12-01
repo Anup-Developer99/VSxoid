@@ -13,7 +13,7 @@
 
 ## Phase 3 — Editor and tabs
 - Open text files in editor tabs and switch between open files.
-- Edit file contents with a syntax-highlighted code editor and built-in line-number gutter (Dart, Python, JavaScript, TypeScript, HTML, CSS, JSON, Java, C/C++, Bash, YAML and Markdown).
+- Edit files in a monospace editor with token coloring for common keywords, strings, comments and numbers, plus a synchronized line-number gutter.
 - Save files, indicate unsaved changes, and prompt before closing dirty tabs.
 - Show file path, encoding, language extension and cursor line in the status bar.
 
