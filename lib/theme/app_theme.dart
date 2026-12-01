@@ -39,13 +39,11 @@ class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: surface,
-        indicatorColor: accent.withOpacity(0.18),
+        indicatorColor: accent.withValues(alpha: 0.18),
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => TextStyle(
             fontSize: 11,
-            color: states.contains(WidgetState.selected)
-                ? accent
-                : muted,
+            color: states.contains(WidgetState.selected) ? accent : muted,
           ),
         ),
       ),
