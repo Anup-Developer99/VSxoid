@@ -1,5 +1,12 @@
 include: package:flutter_lints/flutter.yaml
 
+analyzer:
+  errors:
+    # Flutter 3.50 marks the long-standing material.dart barrel as deprecated.
+    # Keep the current stable SDK compatible while the new Material UI package
+    # migration is evaluated and verified separately.
+    deprecated_member_use: ignore
+
 linter:
   rules:
     prefer_const_constructors: true
