@@ -1,6 +1,20 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:code_text_field/code_field.dart';
+import 'package:flutter_highlight/themes/monokai-sublime.dart';
+import 'package:highlight/languages/dart.dart' as dart_lang;
+import 'package:highlight/languages/python.dart' as python_lang;
+import 'package:highlight/languages/javascript.dart' as javascript_lang;
+import 'package:highlight/languages/typescript.dart' as typescript_lang;
+import 'package:highlight/languages/html.dart' as html_lang;
+import 'package:highlight/languages/css.dart' as css_lang;
+import 'package:highlight/languages/json.dart' as json_lang;
+import 'package:highlight/languages/java.dart' as java_lang;
+import 'package:highlight/languages/cpp.dart' as cpp_lang;
+import 'package:highlight/languages/bash.dart' as bash_lang;
+import 'package:highlight/languages/yaml.dart' as yaml_lang;
+import 'package:highlight/languages/markdown.dart' as markdown_lang;
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -17,8 +31,6 @@ class _IdeWorkspaceState extends State<IdeWorkspace> {
   Directory? _project;
   final List<_EditorTab> _tabs = [];
   int _activeTab = -1;
-  final ScrollController _editorScroll = ScrollController();
-  final ScrollController _gutterScroll = ScrollController();
   bool _showExplorer = true;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
@@ -28,31 +40,16 @@ class _IdeWorkspaceState extends State<IdeWorkspace> {
   @override
   void initState() {
     super.initState();
-    _editorScroll.addListener(_syncGutter);
   }
 
   @override
   void dispose() {
-    _editorScroll.removeListener(_syncGutter);
-    _editorScroll.dispose();
-    _gutterScroll.dispose();
     for (final tab in _tabs) {
       tab.dispose();
     }
     super.dispose();
   }
 
-  void _syncGutter() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_gutterScroll.hasClients || !_editorScroll.hasClients) return;
-      final target = _editorScroll.offset
-          .clamp(0.0, _gutterScroll.position.maxScrollExtent)
-          .toDouble();
-      if ((_gutterScroll.offset - target).abs() > 0.5) {
-        _gutterScroll.jumpTo(target);
-      }
-    });
-  }
 
   Future<void> _openProject() async {
     try {
@@ -179,19 +176,12 @@ class _IdeWorkspaceState extends State<IdeWorkspace> {
         _tabs.add(tab);
         _activeTab = _tabs.length - 1;
       });
-      _resetEditorScroll();
       _scaffoldKey.currentState?.closeDrawer();
     } catch (error) {
       _showMessage('This file could not be opened as text: $error');
     }
   }
 
-  void _resetEditorScroll() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_editorScroll.hasClients) _editorScroll.jumpTo(0);
-      if (_gutterScroll.hasClients) _gutterScroll.jumpTo(0);
-    });
-  }
 
   Future<void> _saveCurrent() async {
     final tab = _currentTab;
@@ -257,7 +247,6 @@ class _IdeWorkspaceState extends State<IdeWorkspace> {
         _activeTab = (index - 1).clamp(0, _tabs.length - 1);
       }
     });
-    _resetEditorScroll();
   }
 
   void _showMessage(String message) {
@@ -510,7 +499,6 @@ class _IdeWorkspaceState extends State<IdeWorkspace> {
                 return InkWell(
                   onTap: () {
                     setState(() => _activeTab = index);
-                    _resetEditorScroll();
                   },
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 160),
@@ -589,56 +577,36 @@ class _IdeWorkspaceState extends State<IdeWorkspace> {
             ),
           ),
           Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  width: 43,
-                  color: AppTheme.background,
-                  padding: const EdgeInsets.only(top: 7, right: 8),
-                  child: ListView.builder(
-                    controller: _gutterScroll,
-                    itemExtent: 20.15,
-                    padding: EdgeInsets.zero,
-                    itemCount: tab.controller.text.split('\n').length,
-                    itemBuilder: (context, index) => Text(
-                      '${index + 1}',
-                      textAlign: TextAlign.right,
-                      style: const TextStyle(fontFamily: 'monospace', fontSize: 12, height: 1.55, color: Color(0xFF687181)),
-                    ),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 7, right: 10),
+              child: CodeField(
+                key: ValueKey(tab.file.path),
+                controller: tab.controller,
+                expands: true,
+                minLines: null,
+                maxLines: null,
+                wrap: false,
+                lineNumbers: true,
+                background: AppTheme.background,
+                cursorColor: AppTheme.accent,
+                textStyle: const TextStyle(
+                  fontFamily: 'monospace',
+                  fontSize: 12.5,
+                  height: 1.55,
+                  color: Color(0xFFD7DEE9),
+                ),
+                lineNumberStyle: const LineNumberStyle(
+                  width: 42,
+                  margin: 8,
+                  background: AppTheme.background,
+                  textStyle: TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 12,
+                    height: 1.55,
+                    color: Color(0xFF687181),
                   ),
                 ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 7, right: 12),
-                    child: TextField(
-                      key: ValueKey(tab.file.path),
-                      controller: tab.controller,
-                      scrollController: _editorScroll,
-                      expands: true,
-                      minLines: null,
-                      maxLines: null,
-                      keyboardType: TextInputType.multiline,
-                      textAlignVertical: TextAlignVertical.top,
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      style: const TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 12.5,
-                        height: 1.55,
-                        color: Color(0xFFD7DEE9),
-                      ),
-                      cursorColor: AppTheme.accent,
-                      decoration: const InputDecoration(
-                        filled: false,
-                        border: InputBorder.none,
-                        contentPadding: EdgeInsets.zero,
-                        isCollapsed: true,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ],
@@ -679,15 +647,32 @@ class _IdeWorkspaceState extends State<IdeWorkspace> {
 
 class _EditorTab {
   _EditorTab({required this.file, required String text})
-      : controller = TextEditingController(text: text),
+      : controller = _createCodeController(file, text),
         savedText = text;
 
   final File file;
-  final TextEditingController controller;
+  final CodeController controller;
   String savedText;
   bool dirty = false;
 
   void dispose() => controller.dispose();
+}
+
+CodeController _createCodeController(File file, String text) {
+  final extension = file.path.split('.').last.toLowerCase();
+  if (extension == 'dart') return CodeController(text: text, language: dart_lang.dart, theme: monokaiSublimeTheme);
+  if (extension == 'py') return CodeController(text: text, language: python_lang.python, theme: monokaiSublimeTheme);
+  if (extension == 'js' || extension == 'jsx') return CodeController(text: text, language: javascript_lang.javascript, theme: monokaiSublimeTheme);
+  if (extension == 'ts' || extension == 'tsx') return CodeController(text: text, language: typescript_lang.typescript, theme: monokaiSublimeTheme);
+  if (extension == 'html' || extension == 'htm') return CodeController(text: text, language: html_lang.html, theme: monokaiSublimeTheme);
+  if (extension == 'css') return CodeController(text: text, language: css_lang.css, theme: monokaiSublimeTheme);
+  if (extension == 'json') return CodeController(text: text, language: json_lang.json, theme: monokaiSublimeTheme);
+  if (extension == 'java') return CodeController(text: text, language: java_lang.java, theme: monokaiSublimeTheme);
+  if (extension == 'cpp' || extension == 'cc' || extension == 'h' || extension == 'hpp') return CodeController(text: text, language: cpp_lang.cpp, theme: monokaiSublimeTheme);
+  if (extension == 'sh' || extension == 'bash') return CodeController(text: text, language: bash_lang.bash, theme: monokaiSublimeTheme);
+  if (extension == 'yaml' || extension == 'yml') return CodeController(text: text, language: yaml_lang.yaml, theme: monokaiSublimeTheme);
+  if (extension == 'md') return CodeController(text: text, language: markdown_lang.markdown, theme: monokaiSublimeTheme);
+  return CodeController(text: text, theme: monokaiSublimeTheme);
 }
 
 class _TreeNode extends StatefulWidget {
