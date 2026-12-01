@@ -579,7 +579,9 @@ class _IdeWorkspaceState extends State<IdeWorkspace> {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.only(top: 7, right: 10),
-              child: CodeField(
+              child: CodeTheme(
+                data: CodeThemeData(styles: monokaiSublimeTheme),
+                child: CodeField(
                 key: ValueKey(tab.file.path),
                 controller: tab.controller,
                 expands: true,
@@ -605,6 +607,7 @@ class _IdeWorkspaceState extends State<IdeWorkspace> {
                     height: 1.55,
                     color: Color(0xFF687181),
                   ),
+                ),
                 ),
               ),
             ),
@@ -660,19 +663,19 @@ class _EditorTab {
 
 CodeController _createCodeController(File file, String text) {
   final extension = file.path.split('.').last.toLowerCase();
-  if (extension == 'dart') return CodeController(text: text, language: dart_lang.dart, theme: monokaiSublimeTheme);
-  if (extension == 'py') return CodeController(text: text, language: python_lang.python, theme: monokaiSublimeTheme);
-  if (extension == 'js' || extension == 'jsx') return CodeController(text: text, language: javascript_lang.javascript, theme: monokaiSublimeTheme);
-  if (extension == 'ts' || extension == 'tsx') return CodeController(text: text, language: typescript_lang.typescript, theme: monokaiSublimeTheme);
-  if (extension == 'html' || extension == 'htm') return CodeController(text: text, language: html_lang.html, theme: monokaiSublimeTheme);
-  if (extension == 'css') return CodeController(text: text, language: css_lang.css, theme: monokaiSublimeTheme);
-  if (extension == 'json') return CodeController(text: text, language: json_lang.json, theme: monokaiSublimeTheme);
-  if (extension == 'java') return CodeController(text: text, language: java_lang.java, theme: monokaiSublimeTheme);
-  if (extension == 'cpp' || extension == 'cc' || extension == 'h' || extension == 'hpp') return CodeController(text: text, language: cpp_lang.cpp, theme: monokaiSublimeTheme);
-  if (extension == 'sh' || extension == 'bash') return CodeController(text: text, language: bash_lang.bash, theme: monokaiSublimeTheme);
-  if (extension == 'yaml' || extension == 'yml') return CodeController(text: text, language: yaml_lang.yaml, theme: monokaiSublimeTheme);
-  if (extension == 'md') return CodeController(text: text, language: markdown_lang.markdown, theme: monokaiSublimeTheme);
-  return CodeController(text: text, theme: monokaiSublimeTheme);
+  if (extension == 'dart') return CodeController(text: text, language: dart_lang.dart);
+  if (extension == 'py') return CodeController(text: text, language: python_lang.python);
+  if (extension == 'js' || extension == 'jsx') return CodeController(text: text, language: javascript_lang.javascript);
+  if (extension == 'ts' || extension == 'tsx') return CodeController(text: text, language: typescript_lang.typescript);
+  if (extension == 'html' || extension == 'htm') return CodeController(text: text, language: html_lang.xml);
+  if (extension == 'css') return CodeController(text: text, language: css_lang.css);
+  if (extension == 'json') return CodeController(text: text, language: json_lang.json);
+  if (extension == 'java') return CodeController(text: text, language: java_lang.java);
+  if (extension == 'cpp' || extension == 'cc' || extension == 'h' || extension == 'hpp') return CodeController(text: text, language: cpp_lang.cpp);
+  if (extension == 'sh' || extension == 'bash') return CodeController(text: text, language: bash_lang.bash);
+  if (extension == 'yaml' || extension == 'yml') return CodeController(text: text, language: yaml_lang.yaml);
+  if (extension == 'md') return CodeController(text: text, language: markdown_lang.markdown);
+  return CodeController(text: text);
 }
 
 class _TreeNode extends StatefulWidget {
