@@ -19,7 +19,12 @@ See [docs/DEVELOPMENT_PHASES.md](docs/DEVELOPMENT_PHASES.md) for phase deliverab
 
 ## Current status
 
-Phase 1 foundation source code is committed. The explorer currently shows an honest getting-started state; file operations, editing, terminal execution and other advanced functions are not implemented yet and will be added in their scheduled phases.
+Phases 1–3 are implemented in the current source:
+- Responsive VS Code-inspired IDE shell and dark theme.
+- Android folder picker, local project creation, nested explorer, file and folder creation.
+- Multi-tab text editor, line numbers, editing, saving and unsaved-change prompts.
+
+Search, advanced language intelligence, terminal, Git, extensions and debugging are later-phase work.
 
 ## Build on GitHub (recommended for phone-only development)
 
@@ -30,7 +35,7 @@ The **Android build** workflow runs on every push to `main` and can also be star
 3. Choose **Run workflow** if you want to trigger it manually.
 4. Open the completed run and download the `VSxoid-android-apk` artifact.
 
-The workflow creates the Android platform scaffold, runs `flutter analyze`, runs the widget tests, builds a release APK and uploads it as an artifact.
+The workflow creates the Android platform scaffold, sets Android `compileSdk` to API 36 for current AndroidX plugin requirements, runs `flutter analyze`, runs the widget tests, builds a release APK and uploads it as an artifact.
 
 ## Build locally
 
