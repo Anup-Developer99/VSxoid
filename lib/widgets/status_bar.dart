@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
-
 class StatusBar extends StatelessWidget {
   const StatusBar({super.key});
 
