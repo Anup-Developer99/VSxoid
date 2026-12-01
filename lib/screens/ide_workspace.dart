@@ -20,6 +20,7 @@ class _IdeWorkspaceState extends State<IdeWorkspace> {
   final ScrollController _editorScroll = ScrollController();
   final ScrollController _gutterScroll = ScrollController();
   bool _showExplorer = true;
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   _EditorTab? get _currentTab =>
       _activeTab >= 0 && _activeTab < _tabs.length ? _tabs[_activeTab] : null;
@@ -179,6 +180,7 @@ class _IdeWorkspaceState extends State<IdeWorkspace> {
         _activeTab = _tabs.length - 1;
       });
       _resetEditorScroll();
+      _scaffoldKey.currentState?.closeDrawer();
     } catch (error) {
       _showMessage('This file could not be opened as text: $error');
     }
@@ -193,16 +195,22 @@ class _IdeWorkspaceState extends State<IdeWorkspace> {
 
   Future<void> _saveCurrent() async {
     final tab = _currentTab;
-    if (tab == null) return;
+    if (tab != null) await _saveTab(tab);
+  }
+
+  Future<bool> _saveTab(_EditorTab tab) async {
     try {
       await tab.file.writeAsString(tab.controller.text);
+      if (!mounted) return false;
       setState(() {
         tab.savedText = tab.controller.text;
         tab.dirty = false;
       });
       _showMessage('Saved ${tab.file.uri.pathSegments.last}');
+      return true;
     } catch (error) {
       _showMessage('Save failed: $error');
+      return false;
     }
   }
 
@@ -225,8 +233,8 @@ class _IdeWorkspaceState extends State<IdeWorkspace> {
             TextButton(
               onPressed: () async {
                 Navigator.pop(context);
-                if (_activeTab == index) await _saveCurrent();
-                _removeTab(index);
+                final saved = await _saveTab(tab);
+                if (saved) _removeTab(index);
               },
               child: const Text('SAVE'),
             ),
@@ -266,6 +274,7 @@ class _IdeWorkspaceState extends State<IdeWorkspace> {
         final wide = constraints.maxWidth >= 760;
         final explorer = _buildExplorer();
         return Scaffold(
+          key: _scaffoldKey,
           drawer: wide ? null : Drawer(child: SafeArea(child: explorer)),
           appBar: AppBar(
             leading: wide
@@ -315,11 +324,11 @@ class _IdeWorkspaceState extends State<IdeWorkspace> {
           ),
           body: Row(
             children: [
-              if (wide) SizedBox(width: 238, child: explorer),
+              if (wide && _showExplorer) SizedBox(width: 238, child: explorer),
               Expanded(
                 child: Column(
                   children: [
-                    _buildEditorToolbar(),
+                    _buildEditorToolbar(wide: wide),
                     _buildTabs(),
                     Expanded(child: _buildEditor()),
                     _buildStatusBar(),
@@ -442,7 +451,7 @@ class _IdeWorkspaceState extends State<IdeWorkspace> {
     return items;
   }
 
-  Widget _buildEditorToolbar() {
+  Widget _buildEditorToolbar({required bool wide}) {
     return Container(
       height: 38,
       padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -453,10 +462,10 @@ class _IdeWorkspaceState extends State<IdeWorkspace> {
       child: Row(
         children: [
           _ToolbarButton(icon: Icons.folder_open_outlined, label: 'Files', onTap: () {
-            if (_project == null) {
-              _openProject();
-            } else {
+            if (wide) {
               setState(() => _showExplorer = !_showExplorer);
+            } else {
+              _scaffoldKey.currentState?.openDrawer();
             }
           }),
           const SizedBox(width: 12),
