@@ -28,10 +28,12 @@ class _IdeWorkspaceState extends State<IdeWorkspace> {
   @override
   void initState() {
     super.initState();
+    _editorScroll.addListener(_syncGutter);
   }
 
   @override
   void dispose() {
+    _editorScroll.removeListener(_syncGutter);
     _editorScroll.dispose();
     _gutterScroll.dispose();
     for (final tab in _tabs) {
