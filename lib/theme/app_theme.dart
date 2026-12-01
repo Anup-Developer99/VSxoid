@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  static const Color background = Color(0xFF17191F);
-  static const Color surface = Color(0xFF20232B);
-  static const Color surfaceRaised = Color(0xFF282C36);
-  static const Color border = Color(0xFF343946);
-  static const Color accent = Color(0xFF4F9CF9);
-  static const Color muted = Color(0xFF929AAA);
+  static const Color background = Color(0xFF1E1F26);
+  static const Color surface = Color(0xFF252630);
+  static const Color surfaceRaised = Color(0xFF2B2D38);
+  static const Color selection = Color(0xFF30394D);
+  static const Color border = Color(0xFF383A46);
+  static const Color accent = Color(0xFF18C58B);
+  static const Color text = Color(0xFFE4E7ED);
+  static const Color muted = Color(0xFFAAB3C2);
 
   static ThemeData dark() {
     final scheme = ColorScheme.fromSeed(
@@ -14,57 +16,53 @@ class AppTheme {
       brightness: Brightness.dark,
       surface: surface,
     );
-
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
       colorScheme: scheme.copyWith(
         primary: accent,
-        secondary: const Color(0xFF76C7C0),
+        secondary: accent,
         surface: surface,
       ),
       scaffoldBackgroundColor: background,
-      cardColor: surface,
       dividerColor: border,
       appBarTheme: const AppBarTheme(
         backgroundColor: background,
-        foregroundColor: Color(0xFFE7EAF0),
+        foregroundColor: text,
         elevation: 0,
         centerTitle: false,
+        toolbarHeight: 52,
         titleTextStyle: TextStyle(
-          color: Color(0xFFE7EAF0),
-          fontSize: 16,
+          color: text,
+          fontSize: 15,
           fontWeight: FontWeight.w600,
         ),
       ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: surface,
-        indicatorColor: accent.withValues(alpha: 0.18),
-        labelTextStyle: WidgetStateProperty.resolveWith(
-          (states) => TextStyle(
-            fontSize: 11,
-            color: states.contains(WidgetState.selected) ? accent : muted,
-          ),
-        ),
-      ),
+      drawerTheme: const DrawerThemeData(backgroundColor: surface),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: surfaceRaised,
-        contentTextStyle: const TextStyle(color: Color(0xFFE7EAF0)),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: surfaceRaised,
+        fillColor: background,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           borderSide: const BorderSide(color: border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           borderSide: const BorderSide(color: border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: accent),
         ),
       ),
     );
