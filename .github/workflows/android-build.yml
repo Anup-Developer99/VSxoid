@@ -133,17 +133,16 @@ jobs:
         run: |
           mkdir -p "$HOME/.gradle"
           cat > "$HOME/.gradle/init.gradle" <<'GRADLE'
-          gradle.projectsEvaluated {
-              rootProject.allprojects { project ->
-                  def androidExtension = project.extensions.findByName("android")
+          gradle.beforeProject { project ->
+              project.afterEvaluate { evaluatedProject ->
+                  def androidExtension = evaluatedProject.extensions.findByName("android")
                   if (androidExtension != null) {
                       androidExtension.compileSdkVersion(36)
-                      println("VSXOID_COMPILE_SDK_36_APPLIED: " + project.path)
+                      println("VSXOID_COMPILE_SDK_36_APPLIED: " + evaluatedProject.path)
                   }
               }
           }
           GRADLE
-
       - name: Build release APK
         run: flutter build apk --release
 
