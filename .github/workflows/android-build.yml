@@ -128,6 +128,22 @@ jobs:
       - name: Run tests
         run: flutter test
 
+      - name: Enforce Android compile SDK for every Gradle module
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.gradle"
+          cat > "$HOME/.gradle/init.gradle" <<'GRADLE'
+          gradle.projectsEvaluated {
+              rootProject.allprojects { project ->
+                  def androidExtension = project.extensions.findByName("android")
+                  if (androidExtension != null) {
+                      androidExtension.compileSdkVersion(36)
+                      println("VSXOID_COMPILE_SDK_36_APPLIED: " + project.path)
+                  }
+              }
+          }
+          GRADLE
+
       - name: Build release APK
         run: flutter build apk --release
 
