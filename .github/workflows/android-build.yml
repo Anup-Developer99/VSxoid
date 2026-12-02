@@ -44,15 +44,13 @@ jobs:
           app_kts = Path("android/app/build.gradle.kts")
           app_groovy = Path("android/app/build.gradle")
           if app_kts.exists():
-              text = app_kts.read_text()
-              text = text.replace(
+              text = app_kts.read_text().replace(
                   "compileSdk = flutter.compileSdkVersion",
                   "compileSdk = 36"
               )
               app_kts.write_text(text)
           elif app_groovy.exists():
-              text = app_groovy.read_text()
-              text = text.replace(
+              text = app_groovy.read_text().replace(
                   "compileSdkVersion flutter.compileSdkVersion",
                   "compileSdkVersion 36"
               )
@@ -62,44 +60,45 @@ jobs:
 
           root_kts = Path("android/build.gradle.kts")
           root_groovy = Path("android/build.gradle")
-          plugin_override = '''
-          // Keep every Android plugin aligned with the required API level.
-          subprojects {
-              afterEvaluate {
-                  val androidExtension = extensions.findByName("android")
-                  if (androidExtension != null) {
-                      androidExtension.javaClass
-                          .getMethod("setCompileSdkVersion", Int::class.javaPrimitiveType)
-                          .invoke(androidExtension, 36)
-                  }
-              }
-          }
-          '''
           if root_kts.exists():
               text = root_kts.read_text()
-              if "Keep every Android plugin aligned" not in text:
-                  root_kts.write_text(text.rstrip() + "\n\n" + plugin_override)
-          elif root_groovy.exists():
-              text = root_groovy.read_text()
-              groovy_override = '''
-          // Keep every Android plugin aligned with the required API level.
+              marker = "// Set compileSdk when each Android plugin is applied."
+              override = """
+          // Set compileSdk when each Android plugin is applied.
           subprojects {
-              afterEvaluate { project ->
-                  def androidExtension = project.extensions.findByName("android")
-                  if (androidExtension != null) {
-                      androidExtension.compileSdkVersion(36)
-                  }
+              plugins.withId("com.android.library") {
+                  val androidExtension = extensions.findByName("android")
+                      ?: error("Android library extension was not created")
+                  androidExtension.javaClass
+                      .getMethod("setCompileSdkVersion", Int::class.javaPrimitiveType)
+                      .invoke(androidExtension, 36)
               }
           }
-          '''
-              if "Keep every Android plugin aligned" not in text:
-                  root_groovy.write_text(text.rstrip() + "\n\n" + groovy_override)
+          """
+              if marker not in text:
+                  root_kts.write_text(text.rstrip() + "\\n\\n" + override)
+          elif root_groovy.exists():
+              text = root_groovy.read_text()
+              marker = "// Set compileSdk when each Android plugin is applied."
+              override = """
+          // Set compileSdk when each Android plugin is applied.
+          subprojects {
+              plugins.withId("com.android.library") {
+                  def androidExtension = extensions.findByName("android")
+                  if (androidExtension == null) {
+                      throw new GradleException("Android library extension was not created")
+                  }
+                  androidExtension.compileSdkVersion(36)
+              }
+          }
+          """
+              if marker not in text:
+                  root_groovy.write_text(text.rstrip() + "\\n\\n" + override)
           else:
               raise SystemExit("Android root Gradle file not found")
 
-          print("App Gradle:")
-          print("\n".join(x for x in (app_kts if app_kts.exists() else app_groovy).read_text().splitlines() if "compileSdk" in x))
-          print("Root plugin override installed.")
+          print("App compileSdk set to 36.")
+          print("Android library plugins will be configured to compileSdk 36 on plugin application.")
           PY
 
       - name: Install dependencies
