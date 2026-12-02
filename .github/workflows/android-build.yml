@@ -37,41 +37,49 @@ jobs:
           cp /tmp/vsxoid-pubspec.yaml pubspec.yaml
 
       - name: Set app compile SDK
+        shell: bash
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
 
           candidates = [
               Path("android/app/build.gradle.kts"),
               Path("android/app/build.gradle"),
           ]
-          app_file = next((p for p in candidates if p.exists()), None)
+          app_file = next((p for p in candidates if p.is_file()), None)
           if app_file is None:
               raise SystemExit("Android app Gradle file not found")
 
-          import re
           content = app_file.read_text()
-          content, count = re.subn(
-              r"(?m)^([ \\t]*compileSdk\\s*=\\s*)(?:flutter\\.compileSdkVersion|\\d+)",
-              r"\\g<1>36",
-              content
-          )
-          if count == 0:
-              content, count = re.subn(
-                  r"(?m)^([ \\t]*compileSdkVersion\\s+)(?:flutter\\.compileSdkVersion|\\d+)",
-                  r"\\g<1>36",
-                  content
+          patterns = [
+              re.compile(r"\bcompileSdk\s*=\s*(?:flutter\.compileSdkVersion|\d+)"),
+              re.compile(r"\bcompileSdkVersion\s+(?:flutter\.compileSdkVersion|\d+)"),
+          ]
+          updated = content
+          total = 0
+          for pattern in patterns:
+              updated, count = pattern.subn(
+                  lambda match: match.group(0).split("=")[0] + "= 36" if "=" in match.group(0)
+                  else "compileSdkVersion 36",
+                  updated
               )
-          if count == 0:
-              raise SystemExit("Could not locate app compileSdk declaration")
-          app_file.write_text(content)
-          print(f"Set {app_file} compile SDK to 36")
+              total += count
+
+          if total == 0:
+              print("Gradle file inspected:")
+              print(content)
+              raise SystemExit("No supported compileSdk declaration found in app Gradle file")
+
+          app_file.write_text(updated)
+          print(f"Updated {app_file}: {total} compileSdk declaration(s) set to 36")
           PY
 
       - name: Install dependencies
         run: flutter pub get
 
       - name: Set compile SDK for Android plugin dependencies
+        shell: bash
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -81,29 +89,35 @@ jobs:
           pub_cache = Path(os.environ.get("PUB_CACHE", Path.home() / ".pub-cache"))
           roots = [pub_cache / "hosted", pub_cache / "git"]
           patterns = [
-              (re.compile(r"(?m)^([ \\t]*compileSdk\\s*=\\s*)(?:flutter\\.compileSdkVersion|\\d+)"), r"\\g<1>36"),
-              (re.compile(r"(?m)^([ \\t]*compileSdkVersion\\s+)(?:flutter\\.compileSdkVersion|\\d+)"), r"\\g<1>36"),
+              re.compile(r"\bcompileSdk\s*=\s*(?:flutter\.compileSdkVersion|\d+)"),
+              re.compile(r"\bcompileSdkVersion\s+(?:flutter\.compileSdkVersion|\d+)"),
           ]
 
           changed = []
+          scanned = 0
           for root in roots:
               if not root.exists():
                   continue
-              for gradle_file in root.rglob("android/build.gradle*"):
-                  if gradle_file.suffix not in (".gradle", ".kts"):
+              for gradle_file in root.rglob("build.gradle*"):
+                  if gradle_file.name not in ("build.gradle", "build.gradle.kts"):
                       continue
                   try:
                       original = gradle_file.read_text()
                   except (OSError, UnicodeDecodeError):
                       continue
+                  scanned += 1
                   updated = original
-                  for pattern, replacement in patterns:
-                      updated = pattern.sub(replacement, updated)
+                  for pattern in patterns:
+                      updated = pattern.sub(
+                          lambda match: match.group(0).split("=")[0] + "= 36" if "=" in match.group(0)
+                          else "compileSdkVersion 36",
+                          updated
+                      )
                   if updated != original:
                       gradle_file.write_text(updated)
                       changed.append(str(gradle_file))
 
-          print(f"Updated {len(changed)} Android plugin Gradle files to compile SDK 36")
+          print(f"Scanned {scanned} Gradle files; updated {len(changed)} plugin files to compile SDK 36")
           for path in changed:
               print(path)
           PY
