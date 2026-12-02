@@ -36,17 +36,71 @@ jobs:
           flutter create --platforms=android --org com.anup --project-name vsxoid .
           cp /tmp/vsxoid-pubspec.yaml pubspec.yaml
 
-      - name: Set Android compile SDK
+      - name: Set Android compile SDK for app and plugins
         run: |
-          if [ -f android/app/build.gradle.kts ]; then
-            sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
-          elif [ -f android/app/build.gradle ]; then
-            sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 36/' android/app/build.gradle
-          else
-            echo "Android app Gradle file not found"
-            exit 1
-          fi
-          grep -n "compileSdk" android/app/build.gradle*
+          python3 - <<'PY'
+          from pathlib import Path
+
+          app_kts = Path("android/app/build.gradle.kts")
+          app_groovy = Path("android/app/build.gradle")
+          if app_kts.exists():
+              text = app_kts.read_text()
+              text = text.replace(
+                  "compileSdk = flutter.compileSdkVersion",
+                  "compileSdk = 36"
+              )
+              app_kts.write_text(text)
+          elif app_groovy.exists():
+              text = app_groovy.read_text()
+              text = text.replace(
+                  "compileSdkVersion flutter.compileSdkVersion",
+                  "compileSdkVersion 36"
+              )
+              app_groovy.write_text(text)
+          else:
+              raise SystemExit("Android app Gradle file not found")
+
+          root_kts = Path("android/build.gradle.kts")
+          root_groovy = Path("android/build.gradle")
+          plugin_override = '''
+          // Keep every Android plugin aligned with the required API level.
+          subprojects {
+              afterEvaluate {
+                  val androidExtension = extensions.findByName("android")
+                  if (androidExtension != null) {
+                      androidExtension.javaClass
+                          .getMethod("setCompileSdkVersion", Int::class.javaPrimitiveType)
+                          .invoke(androidExtension, 36)
+                  }
+              }
+          }
+          '''
+          if root_kts.exists():
+              text = root_kts.read_text()
+              if "Keep every Android plugin aligned" not in text:
+                  root_kts.write_text(text.rstrip() + "\n\n" + plugin_override)
+          elif root_groovy.exists():
+              text = root_groovy.read_text()
+              groovy_override = '''
+          // Keep every Android plugin aligned with the required API level.
+          subprojects {
+              afterEvaluate { project ->
+                  def androidExtension = project.extensions.findByName("android")
+                  if (androidExtension != null) {
+                      androidExtension.compileSdkVersion(36)
+                  }
+              }
+          }
+          '''
+              if "Keep every Android plugin aligned" not in text:
+                  root_groovy.write_text(text.rstrip() + "\n\n" + groovy_override)
+          else:
+              raise SystemExit("Android root Gradle file not found")
+
+          print("App Gradle:")
+          print("\n".join(x for x in (app_kts if app_kts.exists() else app_groovy).read_text().splitlines() if "compileSdk" in x))
+          print("Root plugin override installed.")
+          PY
 
       - name: Install dependencies
         run: flutter pub get
